@@ -88,26 +88,28 @@ Every JSON file in `input/data/` is available as `site.data.<file name>`. Use it
 
 Sentences with SHALL or SHOULD can be marked as conformance statements. The publisher numbers them, links them, and collects them in one table. Inline, put the statement between two section signs, with an id in front:
 
-<p><code>A server §ex-1:**SHALL** reject an unknown code</code><code>§, and report it in an OperationOutcome.</code></p>
+<p><code>A server §igf-1:**SHALL** reject an unknown code</code><code>§, and report it in an OperationOutcome.</code></p>
 
-A server §ex-1:**SHALL** reject an unknown code§, and report it in an OperationOutcome.
+A server §igf-1:**SHALL** reject an unknown code§, and report it in an OperationOutcome.
 
 For a statement spanning several paragraphs, put a paragraph that starts with two section signs before it — followed by `id:summary^title` — and a paragraph of just two section signs after it:
 
-<p>Paragraph 1: <code>§</code><code>§ex-2:Search by identifier^Searching for a patient</code><br/>
+<p>Paragraph 1: <code>§</code><code>§igf-2:Search by identifier^Searching for a patient</code><br/>
 Paragraph 2: <code>A client **SHOULD** search by identifier rather than by name.</code><br/>
 Paragraph 3: <code>A server **SHALL** support the `identifier` search parameter.</code><br/>
 Paragraph 4: <code>§</code><code>§</code></p>
 
 This renders as
 
-§§ex-2:Search by identifier^Searching for a patient
+§§igf-2:Search by identifier^Searching for a patient
 
 A client **SHOULD** search by identifier rather than by name.
 
 A server **SHALL** support the `identifier` search parameter.
 
 §§
+
+These are real statements, not just a display: the publisher adds them to this IG's requirements and to the table below. Delete them along with this page before the IG is published.
 
 The table of all statements in the IG goes wherever a paragraph consists of three section signs, and can only appear once per IG:
 

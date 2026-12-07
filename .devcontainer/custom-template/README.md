@@ -21,7 +21,7 @@ This IG is built with this folder as its template (`template = #custom-template`
 
 **Change the colors.** Edit the variables in `:root` in `custom.css`. The base template's `assets/css/project.css` lists all of them with a comment each; after a build it is in `template/content/assets/css/project.css`.
 
-**Use your own logo.** Put it into `package/content/assets/images/` and change `src`, `alt` and the link in `fragment-header.html`.
+**Use your own logo.** Put it into `package/content/assets/images/` and change `src`, `alt` and the link in `fragment-header.html`. The starter shows Gefyra's logo and links to gefyra.info only as an example: replace them, the footer link in `_append.fragment-footer.html` and `theme-color` in `fragment-css.html` before you publish the IG.
 
 **Add a note box to a page.** In any page in `input/pagecontent/`:
 
