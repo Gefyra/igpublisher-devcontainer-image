@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 # Task "Update IG Publisher". Fetches the current HL7 release into input-cache.
+#
+# Downloads the jar itself rather than through _updatePublisher.sh or _build.sh.
+# Where those scripts put the jar depends on their version: some write to
+# ../publisher.jar, through our link into the root-owned image jar, and fail;
+# newer ones write to $FHIR_PUBLISHER_HOME, where the link shadows it. They
+# also overwrite the IG's committed build scripts as a side effect. The build
+# scripts look in input-cache/ first, so a jar there always wins.
 set -uo pipefail
 
 . /usr/local/share/ig-devcontainer/lib.sh
 
-if [ ! -f _updatePublisher.sh ]; then
-  echo "✗ _updatePublisher.sh not found - is this an IG workspace?"
+URL=https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar
+
+if [ ! -f ig.ini ]; then
+  echo "✗ ig.ini not found - is this an IG workspace?"
   exit 1
 fi
 
@@ -14,30 +23,16 @@ if [ -L "$CACHE_JAR" ]; then
   rm -f "$CACHE_JAR"
 fi
 
-# The fresh jar has to land in input-cache/: the build scripts look there
-# first, then at ../publisher.jar (our link to the image's jar), and only then
-# in $FHIR_PUBLISHER_HOME. With no jar in input-cache/,
-# - current HL7 scripts download to $FHIR_PUBLISHER_HOME (~/.fhir/tools/publisher),
-#   which the link would shadow: pointing FHIR_PUBLISHER_HOME at input-cache/
-#   sends the download there;
-# - older ones download to ../publisher.jar when that exists - with `curl -o`,
-#   which would follow our link into the root-owned image jar and fail. Take the
-#   link away meanwhile, so they pick input-cache/ too.
-# The link comes back afterwards as the fallback once post-create removes the
-# copy in input-cache/ (when a newer image brings a newer jar).
-relink=false
-if [ -L "$PARENT_JAR" ]; then
-  as_needed rm -f "$PARENT_JAR" && relink=true
-fi
-
 mkdir -p input-cache
-FHIR_PUBLISHER_HOME="$PWD/input-cache" bash _updatePublisher.sh -y
-rc=$?
-if [ $rc -eq 0 ] && [ -f "$CACHE_JAR" ]; then
-  echo "✓ $CACHE_JAR is now IG Publisher $(jar_version "$CACHE_JAR") - the build uses it from now on."
+part="$CACHE_JAR.part"
+echo "Downloading the current IG Publisher (~220 MB) to $CACHE_JAR ..."
+# Into a separate file first, so an aborted download never leaves a broken jar
+# where the build scripts would pick it up.
+if ! curl -fL --progress-bar "$URL" -o "$part"; then
+  rm -f "$part"
+  echo "✗ Download failed - $CACHE_JAR is unchanged."
+  exit 1
 fi
+mv -f "$part" "$CACHE_JAR"
 
-if $relink; then
-  link_parent_jar || echo "⚠ Could not restore the link $PARENT_JAR"
-fi
-exit $rc
+echo "✓ $CACHE_JAR is now IG Publisher $(jar_version "$CACHE_JAR") - the build uses it from now on."

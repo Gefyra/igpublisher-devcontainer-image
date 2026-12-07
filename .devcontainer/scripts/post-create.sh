@@ -44,10 +44,24 @@ if [ -f "$IMAGE_JAR" ]; then
       echo "Image publisher $image >= local copy $cached - removed the copy, freed ~${freed} MB."
     fi
   fi
-elif [ ! -f "$CACHE_JAR" ] && [ -f _updatePublisher.sh ]; then
-  bash _updatePublisher.sh -y
 elif [ ! -f "$CACHE_JAR" ]; then
-  echo "No publisher in the image and no _updatePublisher.sh - skipped."
+  "$(dirname "${BASH_SOURCE[0]}")/ig-update-publisher" \
+    || echo "⚠ No publisher yet - run the 'Update IG Publisher' task before building."
+fi
+
+# Projects created from the template before the tasks moved into the image still
+# call _updatePublisher.sh directly. Depending on its version, that script
+# downloads to ../publisher.jar when one exists - with `curl -o`, which follows
+# our link into root-owned /opt and fails with curl exit 23. Nothing is
+# destroyed, but the task is broken until tasks.json is updated.
+if [ -L "$PARENT_JAR" ] && [ -f .vscode/tasks.json ] \
+   && grep -q '_updatePublisher\.sh' .vscode/tasks.json 2>/dev/null; then
+  echo ""
+  echo "⚠ .vscode/tasks.json calls _updatePublisher.sh directly."
+  echo "  The 'Update IG Publisher' task fails that way: curl cannot write"
+  echo "  through the link $PARENT_JAR into /opt. Replace its command with:"
+  echo "      ig-update-publisher"
+  echo ""
 fi
 
 echo "Devcontainer ready."
