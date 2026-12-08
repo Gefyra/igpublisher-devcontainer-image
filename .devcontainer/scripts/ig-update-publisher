@@ -1,18 +1,38 @@
 #!/usr/bin/env bash
 # Task "Update IG Publisher". Fetches the current HL7 release into input-cache.
+#
+# Downloads the jar itself rather than through _updatePublisher.sh or _build.sh.
+# Where those scripts put the jar depends on their version: some write to
+# ../publisher.jar, through our link into the root-owned image jar, and fail;
+# newer ones write to $FHIR_PUBLISHER_HOME, where the link shadows it. They
+# also overwrite the IG's committed build scripts as a side effect. The build
+# scripts look in input-cache/ first, so a jar there always wins.
 set -uo pipefail
 
 . /usr/local/share/ig-devcontainer/lib.sh
 
-# _updatePublisher.sh writes with `curl -o`, which follows a symlink into the
-# root-owned image jar and fails. Drop the link so curl creates a real file.
+URL=https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar
+
+if [ ! -f ig.ini ]; then
+  echo "✗ ig.ini not found - is this an IG workspace?"
+  exit 1
+fi
+
+# Left by earlier versions of this image; the publisher refuses it now.
 if [ -L "$CACHE_JAR" ]; then
   rm -f "$CACHE_JAR"
 fi
 
-if [ ! -f _updatePublisher.sh ]; then
-  echo "✗ _updatePublisher.sh not found - is this an IG workspace?"
+mkdir -p input-cache
+part="$CACHE_JAR.part"
+echo "Downloading the current IG Publisher (~220 MB) to $CACHE_JAR ..."
+# Into a separate file first, so an aborted download never leaves a broken jar
+# where the build scripts would pick it up.
+if ! curl -fL --progress-bar "$URL" -o "$part"; then
+  rm -f "$part"
+  echo "✗ Download failed - $CACHE_JAR is unchanged."
   exit 1
 fi
+mv -f "$part" "$CACHE_JAR"
 
-exec bash _updatePublisher.sh -y
+echo "✓ $CACHE_JAR is now IG Publisher $(jar_version "$CACHE_JAR") - the build uses it from now on."
