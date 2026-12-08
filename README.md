@@ -70,7 +70,7 @@ The image already contains a publisher at `/opt/ig/publisher.jar` (~220 MB). The
 - The jar exists once instead of twice.
 - On every container rebuild the link points at the new image's version — there is no frozen copy.
 - The link lies outside the IG's folder. IG Publisher 3.x stops on any symbolic link that leads *out of* the IG's folder (unless run with `-allow-external-links`), which is why earlier versions of this image, which linked `input-cache/publisher.jar`, broke with it. `post-create.sh` removes such a leftover link.
-- The link cannot be written to, because `/opt` belongs to root. `ig-update-publisher` therefore takes it away while `_updatePublisher.sh` downloads a real file into `input-cache/`, and puts it back afterwards.
+- The link cannot be written to, because `/opt` belongs to root. `ig-update-publisher` therefore downloads the jar itself into `input-cache/`, which the build scripts check first. It does not go through `_updatePublisher.sh` or `_build.sh`: depending on their version they write to `../publisher.jar` (and fail on the link) or to `$FHIR_PUBLISHER_HOME` (where the link shadows the new jar), and they overwrite the IG's committed scripts.
 
 After a manual update there are two jars (~440 MB), and the one in `input-cache/` wins. Once the image has caught up, the next rebuild removes that copy and frees the space — but only for an equal or newer version, so a silent downgrade cannot happen.
 
